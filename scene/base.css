@@ -1,0 +1,3 @@
+@font-face{font-family:Geist;font-weight:400;src:url(fonts/Geist-400.ttf)}
+@font-face{font-family:Geist;font-weight:600;src:url(fonts/Geist-600.ttf)}
+*{margin:0;box-sizing:border-box}body{background:transparent;overflow:hidden}canvas{display:block}

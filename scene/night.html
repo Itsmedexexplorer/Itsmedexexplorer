@@ -1,0 +1,30 @@
+<!doctype html><link rel=stylesheet href=base.css><style>
+#c{position:absolute;inset:0;border-radius:18px;overflow:hidden;font-family:Geist;color:#fff}canvas{position:absolute;inset:0}
+h1{position:absolute;left:40px;top:32px;font:600 82px/.92 Geist;letter-spacing:-.05em}p{position:absolute;left:44px;font-size:18px;line-height:1.45;color:#c9d6cf}
+.m h1{font-size:62px;left:24px;top:24px}.m p{left:27px;top:152px!important;font-size:17px}.m.year h1{font-size:23px;left:24px;top:24px}.year h1{font-size:34px;top:28px;left:32px}.year p{display:none}</style>
+<div id=c><h1></h1><p style="top:196px">AI agents, apps and<br>autonomous drones</p></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">import * as T from 'three';import{drone,materials}from'./drone.js';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';import{RoundedBoxGeometry}from'three/addons/geometries/RoundedBoxGeometry.js';
+import{EffectComposer}from'three/addons/postprocessing/EffectComposer.js';import{RenderPass}from'three/addons/postprocessing/RenderPass.js';import{UnrealBloomPass}from'three/addons/postprocessing/UnrealBloomPass.js';import{OutputPass}from'three/addons/postprocessing/OutputPass.js';
+const q=new URLSearchParams(location.search),YEAR=q.has('year'),M=q.has('m');const W=innerWidth,H=innerHeight,cal=await(await fetch('cal.json')).json();
+const el=document.querySelector('#c');if(YEAR)el.classList.add('year');if(M)el.classList.add('m');document.querySelector('h1').innerHTML=YEAR?cal.totalContributions+' contributions in the past year':'Dhanesh<br>Shetty';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(devicePixelRatio);r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;el.prepend(r.domElement);
+const s=new T.Scene();s.background=new T.Color(0x030605);s.fog=new T.FogExp2(0x030806,YEAR?.012:.042);s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.16;
+const G=1.0,cols=[0x10161a,0x0e4429,0x006d32,0x26a641,0x39d353],lv={NONE:0,FIRST_QUARTILE:1,SECOND_QUARTILE:2,THIRD_QUARTILE:3,FOURTH_QUARTILE:4};
+const max=Math.max(...cal.weeks.flatMap(w=>w.contributionDays.map(d=>d.contributionCount)));const blocks=[];
+const mats=cols.map((c,i)=>new T.MeshStandardMaterial({color:c,roughness:i?.42:.6,metalness:.1,emissive:c,emissiveIntensity:i?(YEAR?[0,1.5,1.1,.8,.7]:[0,.5,.5,.5,.55])[i]:YEAR?.9:0}));
+cal.weeks.forEach((w,x)=>w.contributionDays.forEach(d=>{const l=lv[d.contributionLevel],n=d.contributionCount,h=n?.35+3.3*Math.sqrt(n/max):.12;const m=new T.Mesh(new RoundedBoxGeometry(.84,h,.84,3,Math.min(.07,h/2.2)),mats[l]);m.position.set((x-52)*G,h/2,(d.weekday-3)*G);m.castShadow=m.receiveShadow=true;s.add(m);blocks.push(m)}));
+const gr=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:0x040807,roughness:.32,metalness:.6}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;s.add(gr);
+const moon=new T.DirectionalLight(0x8fb4ff,YEAR?3:.75);moon.position.set(-14,18,-16);s.add(moon);
+const mm=materials();mm.shell.color.set(0x2a2f36);mm.accent.emissiveIntensity=2.2;mm.blur.opacity=.16;const d=drone(mm);const SC=YEAR?3.6:M?2.1:2.5;d.scale.setScalar(SC);s.add(d);
+const kl=new T.SpotLight(0xdfeaff,YEAR?150:210,40,.5,.8,1.6);s.add(kl,kl.target);const rl=new T.PointLight(0x5cff86,YEAR?0:34,14,1.8);s.add(rl);
+const sp=new T.SpotLight(0xf3fff0,YEAR?900:760,40,.40,.55,1.7);sp.castShadow=true;sp.shadow.mapSize.set(1024,1024);sp.shadow.bias=-.002;s.add(sp,sp.target);
+const CH=9;const cone=new T.Mesh(new T.CylinderGeometry(.1,CH*Math.tan(.37),CH,64,1,true).translate(0,-CH/2,0),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,vertexShader:'varying float y;varying vec3 n,v;void main(){y=-position.y/'+CH+'.;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying float y;varying vec3 n,v;void main(){float f=pow(abs(dot(n,v)),1.6);gl_FragColor=vec4(vec3(.75,1.,.82)*f*pow(1.-clamp(y,0.,1.),1.35)*.2,1.);}'}));s.add(cone);
+const c=new T.PerspectiveCamera(YEAR?17:M?38:34,W/H,.1,300);
+const comp=new EffectComposer(r,new T.WebGLRenderTarget(W*devicePixelRatio,H*devicePixelRatio,{type:T.HalfFloatType,samples:4}));comp.addPass(new RenderPass(s,c));comp.addPass(new UnrealBloomPass(new T.Vector2(W,H),YEAR?.28:.42,.7,.55));comp.addPass(new OutputPass());
+window.setT=t=>{const a=t*2*Math.PI;const X=YEAR?(M?-13+9*Math.sin(a):-26+20*Math.sin(a)):-12+4.5*Math.sin(a),Y=(YEAR?7.6:6.1)+.16*Math.sin(a*3),Z=YEAR?0:.3+.5*Math.sin(a*2);const vx=Math.cos(a);
+d.position.set(X,Y,Z);d.rotation.set(.05*Math.sin(a*2),YEAR?.5:-.62+.12*Math.cos(a),-.2*vx,'YXZ');d.userData.props.forEach((p,i)=>p.rotation.y=p.userData.dir*(t*2*Math.PI*37+i));
+sp.position.set(X,Y-.8,Z);sp.target.position.set(X-.6*vx,0,Z);cone.position.copy(sp.position);cone.rotation.z=.06*vx*-1;
+if(YEAR){const yx=M?-12.5:-26;c.position.set(yx,34,M?60:56);c.lookAt(yx,M?4.4:3.9,0)}else if(M){const cx=-12+3.6*Math.sin(a-.2);c.position.set(cx-.6,6.6,17.5);c.lookAt(cx-.9,5.9,0)}else{const cx=-12+3.4*Math.sin(a-.25);c.position.set(cx-2.2,5.3,15.2);c.lookAt(cx-3.2,4.15,0)}
+kl.position.set(X+5,Y+5,Z+8);kl.target.position.copy(d.position);rl.position.set(X,Y-2.6,Z+1);comp.render()};
+await document.fonts.ready;setT(+(q.get('t')??0));document.title='ready'</script>

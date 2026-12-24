@@ -1,0 +1,27 @@
+name: Refresh contribution city
+on:
+  schedule:
+    - cron: "20 20 * * *"   # every day, 01:50 in India: the year strip
+    - cron: "50 20 1 * *"   # once a month: the animated hero too
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci --prefix scene && pip install --break-system-packages pillow
+      - run: python3 scene/fetch.py
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
+      - name: Render only if the calendar changed
+        run: git diff --quiet scene/cal.json || node scene/render.mjs strip ${{ github.event.schedule != '20 20 * * *' && 'hero' || '' }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets scene/cal.json README.md
+          git diff --cached --quiet || { git commit -m "Refresh contribution city"; git push; }
